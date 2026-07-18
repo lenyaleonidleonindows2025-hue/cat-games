@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatGames</title>
+    
+    <!-- Подключаем Firebase (заглушка) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #080810;
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        @keyframes rainbow-glow {
+            0% { color: #ff007f; text-shadow: 0 0 15px #ff007f; }
+            33% { color: #00f0ff; text-shadow: 0 0 15px #00f0ff; }
+            66% { color: #00ff88; text-shadow: 0 0 15px #00ff88; }
+            100% { color: #ff007f; text-shadow: 0 0 15px #ff007f; }
+        }
+
+        /* --- ШАПКА САЙТА --- */
+        header {
+            background: rgba(15, 15, 25, 0.9);
+            border-bottom: 2px solid #1a1a2e;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.5);
+            gap: 20px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            flex: 1;
+        }
+
+        .logo-rainbow {
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            animation: rainbow-glow 6s infinite linear;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        /* --- СТРОКА ПОИСКА --- */
+        .search-container {
+            position: relative;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 16px;
+            background: #11111a;
+            border: 1px solid #23233a;
+            border-radius: 8px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            border-color: #00f0ff;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        /* --- НЕОНОВЫЕ КНОПКИ И ТАБЛО ВАЛЮТЫ --- */
+        .ticket-balance-display {
+            padding: 10px 16px;
+            background: rgba(255, 184, 108, 0.1);
+            border: 2px dashed #ffb86c;
+            border-radius: 8px;
+            color: #ffb86c;
+            font-weight: bold;
+            font-size: 14px;
+            white-space: nowrap;
+            box-shadow: 0 0 10px rgba(255, 184, 108, 0.2);
+        }
+
+        .neon-btn {
+            padding: 12px 24px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            background: transparent;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .btn-purple { color: #bd93f9; border-color: #bd93f9; }
+        .btn-purple:hover { background: #bd93f9; color: #000; box-shadow: 0 0 20px #bd93f9; }
+
+        .btn-green { color: #50fa7b; border-color: #50fa7b; }
+        .btn-green:hover { background: #50fa7b; color: #000; box-shadow: 0 0 20px #50fa7b; }
+
+        .btn-cyan { color: #00f0ff; border-color: #00f0ff; }
+        .btn-cyan:hover { background: #00f0ff; color: #000; box-shadow: 0 0 25px #00f0ff; }
+
+        .btn-red { color: #ff5555; border-color: #ff5555; }
+        .btn-red:hover { background: #ff5555; color: #000; box-shadow: 0 0 20px #ff5555; }
+        
+        .btn-pink { color: #ff79c6; border-color: #ff79c6; }
+        .btn-pink:hover { background: #ff79c6; color: #000; box-shadow: 0 0 20px #ff79c6; }
+
+        .btn-blue { color: #6272a4; border-color: #44475a; }
+        .btn-blue:hover { background: #44475a; color: #fff; box-shadow: 0 0 15px rgba(68, 71, 90, 0.5); }
+
+        .w-100 { width: 100%; }
+
+        /* --- ГЛАВНЫЙ СЛУЖЕБНЫЙ ГРИД С БОКОВОЙ ПАНЕЛЬЮ --- */
+        main {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+            display: flex;
+            gap: 30px;
+        }
+
+        .content-area {
+            flex: 3;
+        }
+
+        /* Правое mini-табло (Фильтры) */
+        .filter-sidebar {
+            flex: 1;
+            background: #11111a;
+            border: 1px solid #1e1e32;
+            border-radius: 12px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .filter-sidebar h3 {
+            color: #00f0ff;
+            margin-bottom: 20px;
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .filter-group {
+            margin-bottom: 20px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 13px;
+            color: #6272a4;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .filter-select {
+            width: 100%;
+            padding: 10px;
+            background: #161622;
+            border: 1px solid #23233a;
+            border-radius: 6px;
+            color: #fff;
+            outline: none;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #e2e8f0;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+
+        .checkbox-label input {
+            accent-color: #00f0ff;
+            width: 16px;
+            height: 16px;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .game-ui-card {
+            background: #11111a;
+            border: 1px solid #1e1e32;
+            border-radius: 12px;
+            padding: 25px;
+            cursor: pointer;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .game-ui-card:hover {
+            transform: translateY(-5px);
+            border-color: #00f0ff;
+            box-shadow: 0 10px 25px rgba(0, 240, 255, 0.3);
+        }
+
+        .game-ui-card h3 {
+            color: #ffffff;
+            margin-bottom: 12px;
+            font-size: 22px;
+        }
+
+        .game-ui-card p {
+            color: #8892b0;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .game-card-meta {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .meta-badge {
+            background: #161622;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #6272a4;
+            border: 1px solid #23233a;
+        }
+
+        .game-card-stats {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #6272a4;
+            display: flex;
+            gap: 15px;
+        }
+
+        /* --- МОДАЛЬНЫЕ ОКНА --- */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 4, 8, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .modal-content {
+            background: #0f0f18;
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 480px;
+            position: relative;
+            border: 2px solid #bd93f9;
+            box-shadow: 0 0 35px rgba(189, 147, 249, 0.4);
+            text-align: center;
+            animation: popUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            margin: auto;
+        }
+
+        @keyframes popUp {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal h2 { margin-bottom: 10px; font-size: 26px; color: #fff; }
+        .modal-subtitle { color: #6272a4; margin-bottom: 25px; font-size: 14px; }
+
+        /* --- ПОЛЯ ВВОДА --- */
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 14px;
+            background: #161622;
+            border: 1px solid #23233a;
+            border-radius: 8px;
+            color: #fff;
+            margin-bottom: 15px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-size: 15px;
+        }
+
+        .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+            border-color: #00f0ff;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+        }
+
+        .row-inputs {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .row-inputs > div {
+            flex: 1;
+        }
+
+        .category-buttons { display: flex; gap: 10px; margin-bottom: 25px; justify-content: center; flex-wrap: wrap; }
+        .cat-btn { padding: 10px 18px; background: #161622; border: 1px solid #23233a; border-radius: 8px; color: #8892b0; cursor: pointer; transition: all 0.2s; font-size: 14px; }
+        .cat-btn.selected { border-color: #00f0ff; color: #00f0ff; background: rgba(0, 240, 255, 0.1); box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+
+        .file-input-label { display: block; padding: 16px; background: #161622; border: 2px dashed #23233a; border-radius: 8px; text-align: center; cursor: pointer; margin-bottom: 15px; color: #8892b0; font-size: 14px; }
+        .file-input-label input { display: none; }
+
+        /* --- АНТИВИРУСНЫЙ ЩИТ --- */
+        .shield-icon { font-size: 85px; margin-bottom: 20px; animation: pulse 0.8s infinite alternate; display: inline-block; }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+        .scanner-line { height: 4px; background: #00f0ff; box-shadow: 0 0 15px #00f0ff; margin: 25px 0; animation: scan 1.2s infinite ease-in-out; }
+        @keyframes scan { 0%, 100% { transform: scaleX(0.2); opacity: 0.5; } 50% { transform: scaleX(1); opacity: 1; } }
+        
+        .antivirus-status { font-size: 16px; font-weight: bold; margin-top: 10px; }
+        .status-scanning { color: #00f0ff; }
+        .status-danger { color: #ff5555; text-shadow: 0 0 10px #ff5555; }
+        .status-safe { color: #50fa7b; text-shadow: 0 0 10px #50fa7b; }
+
+        .ban-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #05050a; color: #ff5555; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 99999; text-align: center; padding: 20px; font-family: monospace; }
+        .ban-screen h1 { font-size: 45px; margin-bottom: 25px; text-shadow: 0 0 20px #ff5555; }
+
+        /* --- ТЕХПОДДЕРЖКА ПОД КЛЮЧ --- */
+        .support-menu-btn {
+            width: 100%;
+            text-align: left;
+            background: #161622;
+            border: 1px solid #23233a;
+            color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+        }
+        .support-menu-btn:hover {
+            border-color: #00f0ff;
+            background: rgba(0, 240, 255, 0.05);
+            transform: translateX(5px);
+        }
+        .support-answer-box {
+            background: #11111a;
+            border: 1px solid #23233a;
+            padding: 15px;
+            border-radius: 8px;
+            color: #a0aec0;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-top: 15px;
+            text-align: left;
+            display: none;
+            border-left: 4px solid #00f0ff;
+        }
+
+        /* --- СТИМ-ВИД --- */
+        .steam-view-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #171a21;
+            display: none;
+            overflow-y: auto;
+            z-index: 2000;
+        }
+        
+        .steam-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 40px auto;
+            background: #1b2838;
+            padding: 35px;
+            border-radius: 4px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        .close-steam { background: none; border: none; color: #66c0f4; cursor: pointer; font-size: 16px; margin-bottom: 25px; font-weight: bold; }
+        .steam-layout { display: flex; gap: 35px; margin-bottom: 40px; }
+        .steam-main { flex: 2; }
+        
+        .steam-sidebar { 
+            flex: 1; 
+            background: rgba(0,0,0,0.4); 
+            padding: 25px; 
+            border-radius: 4px; 
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .steam-requirements-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+            text-align: left;
+        }
+        .steam-requirements-box h4 {
+            color: #66c0f4;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        .req-item {
+            font-size: 13px;
+            color: #acb2b8;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+        .req-item strong {
+            color: #fff;
+        }
+
+        .game-viewport {
+            background: #111b27;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 4px;
+            border: 2px dashed #3a5b7c;
+            color: #acb2b8;
+            font-size: 18px;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .steam-media-gallery {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .steam-media-gallery img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid #3a5b7c;
+        }
+        .steam-trailer-box {
+            width: 100%;
+            max-height: 220px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .steam-stats-panel {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 6px;
+            justify-content: center;
+            width: 100%;
+            max-width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .steam-sidebar h1 { font-size: 34px; color: #fff; }
+        .steam-author { font-size: 14px; color: #acb2b8; }
+        .steam-author span { color: #00f0ff; }
+        .steam-description { color: #acb2b8; font-size: 15px; line-height: 1.7; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 15px; }
+        
+        .tag-badge { background: rgba(102, 192, 244, 0.15); color: #66c0f4; padding: 6px 14px; border-radius: 3px; font-size: 13px; font-weight: bold; display: inline-block; margin-right: 5px; }
+
+        .role-badge {
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-left: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .role-developer { background: rgba(189, 147, 249, 0.2); color: #bd93f9; border: 1px solid #bd93f9; }
+        .role-player { background: rgba(80, 250, 123, 0.2); color: #50fa7b; border: 1px solid #50fa7b; }
+
+        .steam-comments { margin-top: 50px; border-top: 1px solid #23233a; padding-top: 35px; }
+        .comment-form { display: flex; gap: 15px; margin-bottom: 35px; }
+        .comment-form input { flex: 1; padding: 14px; background: #141f2c; border: 1px solid #2a3f5a; color: white; border-radius: 4px; outline: none; }
+        
+        .comments-list { display: flex; flex-direction: column; gap: 15px; }
+        .comment-item { background: rgba(0,0,0,0.25); padding: 18px; border-radius: 4px; border-left: 4px solid #66c0f4; text-align: left; }
+        .comment-header { display: flex; align-items: center; margin-bottom: 5px; }
+        .comment-item .author { font-weight: bold; color: #66c0f4; }
+
+        .close-modal-x { position: absolute; top: 15px; right: 15px; background: none; border: none; color: #6272a4; font-size: 22px; cursor: pointer; z-index: 10; }
+        .close-modal-x:hover { color: #ff5555; }
+        .text-neon-cyan { color: #00f0ff; }
+        .text-neon-green { color: #50fa7b; }
+
+        /* --- СТИЛИ ДЛЯ ПАСХАЛОК --- */
+        .bubble-easter {
+            position: fixed;
+            background: rgba(0, 240, 255, 0.25);
+            border: 2px solid #00f0ff;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 10000;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.5), 0 0 15px rgba(0, 240, 255, 0.3);
+            animation: floatUp 5s linear infinite;
+            transition: transform 0.1s ease;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(105vh) scale(1); opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1.1); opacity: 0; }
+        }
+
+        /* Пасхалка 3: Хоррор темнота */
+        #horror-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000;
+            z-index: 999999;
+            display: none;
+            cursor: none;
+            pointer-events: all;
+        }
+        #horror-flashlight {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle 120px at 0px 0px, transparent 100%, rgba(0,0,0,0.98) 100%);
+            pointer-events: none;
+        }
+        .horror-monster {
+            position: absolute;
+            font-size: 50px;
+            cursor: pointer;
+            user-select: none;
+            z-index: 1000000;
+            transition: transform 0.1s;
+        }
+        #horror-counter {
+            position: fixed;
+            top: 20px; left: 50%; transform: translateX(-50%);
+            color: #ff5555; font-family: monospace; font-size: 24px;
+            text-shadow: 0 0 10px #ff5555; z-index: 1000001;
+        }
+
+        /* --- НОВЫЙ СТИЛЬ: НЕОНОВАЯ ПОДСВЕТКА КУРСОРА --- */
+        #mouse-neon-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.6) 0%, rgba(0, 240, 255, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none; /* Пропускает клики сквозь себя */
+            z-index: 9999999; /* Поверх вообще всего */
+            transform: translate(-50%, -50%);
+            mix-blend-mode: screen;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+        }
+    </style>
+</head>
+<body id="page-body">
+
+    <!-- НЕОНОВАЯ МЫШКА -->
+    <div id="mouse-neon-glow"></div>
+
+    <!-- ТЕМНЫЙ ХОРРОР-СЛОЙ ДЛЯ ТРЕТЬЕЙ ПАСХАЛКИ -->
+    <div id="horror-overlay">
+        <div id="horror-counter">ПОЙМАЙ МОНСТРОВ: <span id="monsters-left">5</span></div>
+        <div id="horror-flashlight"></div>
+    </div>
+
+    <!-- --- ШАПКА САЙТА --- -->
+    <header id="main-header">
+        <div class="header-left">
+            <div class="logo-rainbow">CatGames</div>
+            <!-- СТРОКА ПОИСКА (ОТСЛЕЖИВАЕТ ПАСХАЛКИ) -->
+            <div class="search-container">
+                <input type="text" id="catalog-search" class="search-input" placeholder="Поиск игр и музыки..." oninput="checkEasterEggs(this); renderCatalog();">
+            </div>
+        </div>
+        <div class="header-buttons" id="h-buttons-container">
+            <!-- ТАБЛО ВАЛЮТЫ В ШАПКЕ СПРАВА -->
+            <div class="ticket-balance-display">🎟️ Билеты: <span id="user-tickets">100</span></div>
+
+            <button class="neon-btn btn-blue" onclick="openModal('support-modal')">Техподдержка</button>
+            <button class="neon-btn btn-pink" onclick="openModal('add-music-modal')">Выложить музончик</button>
+            <button class="neon-btn btn-purple" onclick="openModal('add-game-modal')">Добавить игру</button>
+            <button id="account-btn" class="neon-btn btn-green" onclick="openAccount()">Войти</button>
+        </div>
+    </header>
+
+    <!-- --- КАТАЛОГ С МИНИ-ТАБЛО ФИЛЬТРОВ --- -->
+    <main>
+        <div class="content-area">
+            <section class="games-grid" id="main-games-grid"></section>
+        </div>
+        
+        <!-- ПРАВОЕ МИНИ-ТАБЛО ХАРАКТЕРИСТИК -->
+        <aside class="filter-sidebar" id="sidebar-block">
+            <h3>Характеристики</h3>
+            
+            <div class="filter-group">
+                <label>Год выпуска</label>
+                <select id="filter-year" class="filter-select" onchange="renderCatalog()">
+                    <option value="all">Все годы</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="filter-weak-pc" onchange="renderCatalog()">
+                    <span>Слабый ПК (&lt; 50 MB)</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="filter-new" onchange="renderCatalog()">
+                    <span>Новинки (2026)</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="filter-anime" onchange="renderCatalog()">
+                    <span>Anime</span>
+                </label>
+            </div>
+        </aside>
+    </main>
+
+    <!-- === ОКНО 1: РЕГИСТРАЦИЯ === -->
+    <div id="auth-modal" class="modal" style="display: flex;">
+        <div class="modal-content">
+            <h2>Registration аккаунта</h2>
+            <p class="modal-subtitle">Создайте локальный профиль разработчика/игрока</p>
+            
+            <div class="input-group">
+                <input type="text" id="auth-username" placeholder="Никнейм">
+                <input type="password" id="auth-password" placeholder="Пароль">
+                <input type="password" id="auth-password-confirm" placeholder="Подтвердите пароль">
+            </div>
+
+            <button class="neon-btn btn-green w-100" onclick="handleRegister()">Зарегистрироваться</button>
+            <button class="close-modal-x" onclick="closeModal('auth-modal')">✕</button>
+        </div>
+    </div>
+
+    <!-- === ОКНО 2: ПРИВЕТСТВИЕ === -->
+    <div id="welcome-modal" class="modal">
+        <div class="modal-content" style="border-color: #50fa7b;">
+            <h2 class="text-neon-green">Успешный вход! 🎉</h2>
+            <p style="margin: 20px 0; line-height: 1.7;">
+                Приветствуем тебя на <span class="text-neon-cyan" style="font-weight:bold;">CatGames</span>!<br>
+                Огромное спасибо за регистрацию. Благодаря тебе наша база становится лучше!
+            </p>
+            <button class="neon-btn btn-green" style="padding: 10px 45px;" onclick="closeModal('welcome-modal')">ОК</button>
+        </div>
+    </div>
+
+    <!-- === ОКНО 3: ЛИЧНЫЙ КАБИНЕТ === -->
+    <div id="account-modal" class="modal">
+        <div class="modal-content">
+            <h2>Личный Аккаунт</h2>
+            <p class="modal-subtitle">Информация о профиле</p>
+            <div class="account-info">
+                <div class="profile-center-nick" id="profile-name">Никнейм</div>
+                <div class="profile-pass-field">Пароль: <span id="profile-pass">******</span></div>
+            </div>
+            <button class="neon-btn btn-purple w-100" onclick="closeModal('account-modal')">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- === ОКНО: ТЕХПОДДЕРЖКА === -->
+    <div id="support-modal" class="modal">
+        <div class="modal-content" style="border-color: #00f0ff; box-shadow: 0 0 35px rgba(0, 240, 255, 0.4);">
+            <h2>Помощь Помощника</h2>
+            <p class="modal-subtitle">Выберите интересующий вопрос:</p>
+            
+            <button class="support-menu-btn" onclick="toggleSupportAnswer('virus-ans')">👾 Нашли вирус?</button>
+            <div id="virus-ans" class="support-answer-box">
+                Если Вы нашли вирус, пожалуйста, нажмите на кнопку <strong>Пожаловаться</strong> в окне игры. При достижении 50 жалоб игра автоматически удаляется из нашей системы.
+            </div>
+
+            <button class="support-menu-btn" onclick="toggleSupportAnswer('access-ans')">🔐 Потеряли доступ к аккаунту?</button>
+            <div id="access-ans" class="support-answer-box">
+                Если вы действительно потеряли доступ к аккаунту: возможно Вы просто обновили браузер или же почистили кэш. Просто перерегистрируйтесь заново.
+            </div>
+
+            <button class="neon-btn btn-cyan w-100" style="margin-top:20px;" onclick="closeModal('support-modal')">Закрыть</button>
+            <button class="close-modal-x" onclick="closeModal('support-modal')">✕</button>
+        </div>
+    </div>
+
+    <!-- === ОКНО 4: ДОБАВЛЕНИЕ ИГРЫ === -->
+    <div id="add-game-modal" class="modal">
+        <div class="modal-content" style="max-width: 550px; text-align: left; max-height: 90vh; overflow-y: auto;">
+            <h2 style="text-align: center;">Добавить свой проект</h2>
+            <p class="modal-subtitle" style="text-align: center;">Заполните форму ниже</p>
+            
+            <div class="input-group">
+                <label class="file-input-label">
+                    <input type="file" id="game-file" onchange="updateFileName(this)">
+                    <span id="file-label-text">Выбрать файл игры (.zip / .html)</span>
+                </label>
+                
+                <input type="text" id="game-title" placeholder="Название игры">
+                <textarea id="game-desc" placeholder="Описание игры..." rows="2"></textarea>
+
+                <!-- ПОЛЕ СТОИМОСТИ В ВАЛЮТЕ 🎟️ -->
+                <label style="font-size:12px; color:#ffb86c; font-weight:bold;">Стоимость игры (🎟️ билетов)</label>
+                <input type="number" id="game-price" min="0" value="0" placeholder="0 - если бесплатно">
+
+                <div class="row-inputs">
+                    <div>
+                        <label style="font-size:12px; color:#6272a4; font-weight:bold;">Год выпуска</label>
+                        <select id="game-year"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px; color:#6272a4; font-weight:bold;">Ограничитель лет</label>
+                        <select id="game-age">
+                            <option value="0+">0+</option>
+                            <option value="6+">6+</option>
+                            <option value="12+">12+</option>
+                            <option value="16+">16+</option>
+                            <option value="18+">18+</option>
+                        </select>
+                    </div>
+                </div>
+
+                <p style="margin: 10px 0 5px 0; font-weight: bold; color: #6272a4; font-size: 13px;">СИСТЕМНЫЕ ТРЕБОВАНИЯ:</p>
+                <div class="row-inputs">
+                    <input type="text" id="game-req-os" placeholder="ОС (например: Windows 10/11)">
+                    <input type="text" id="game-req-cpu" placeholder="Процессор (например: Intel i5)">
+                </div>
+                <div class="row-inputs">
+                    <input type="text" id="game-req-ram" placeholder="ОЗУ / RAM (например: 8 GB)">
+                    <input type="text" id="game-req-gpu" placeholder="Видеокарта (например: GTX 1060)">
+                </div>
+
+                <label class="file-input-label" style="border-color:#3a5b7c;">
+                    <input type="file" id="game-screenshots" multiple accept="image/*" onchange="updateScreenshotsLabel(this)">
+                    <span id="screenshots-label-text">Добавить скриншоты (от 2 до 8 штук)</span>
+                </label>
+
+                <label class="file-input-label" style="border-color:#3a5b7c;">
+                    <input type="file" id="game-trailer" accept="video/*" onchange="updateTrailerLabel(this)">
+                    <span id="trailer-label-text">Добавить трейлер игры (опционально)</span>
+                </label>
+            </div>
+
+            <p style="margin-bottom: 10px; font-weight: bold; color: #6272a4; font-size: 13px;">ХАРАКТЕРИСТИКИ:</p>
+            <div class="category-buttons">
+                <button class="cat-btn" data-cat="Игры 🎮" onclick="selectCategory(this)">Игры 🎮</button>
+                <button class="cat-btn" data-cat="Приложение 🧩" onclick="selectCategory(this)">Приложение 🧩</button>
+                <button class="cat-btn" data-cat="Хоррор 🧟" onclick="selectCategory(this)">Хоррор 🧟</button>
+                <button class="cat-btn" data-cat="Anime 🌸" onclick="selectCategory(this)">Anime 🌸</button>
+            </div>
+
+            <button class="neon-btn btn-purple w-100" onclick="publishGame()">Выложить игру</button>
+            <button class="close-modal-x" onclick="closeModal('add-game-modal')">✕</button>
+        </div>
+    </div>
+
+    <!-- === ОКНО 4.5: ВЫЛОЖИТЬ МУЗОНЧИК === -->
+    <div id="add-music-modal" class="modal">
+        <div class="modal-content" style="max-width: 550px; text-align: left; border-color: #ff79c6; box-shadow: 0 0 35px rgba(255, 121, 198, 0.4);">
+            <h2 style="text-align: center;">Выложить свой музончик</h2>
+            <p class="modal-subtitle" style="text-align: center;">Заполните форму ниже</p>
+            
+            <div class="input-group">
+                <label class="file-input-label" style="border-color: #ff79c6; color: #ff79c6;">
+                    <input type="file" id="music-file" onchange="updateMusicFileName(this)">
+                    <span id="music-file-label-text">Выбрать аудиофайл (.mp3 / .wav / .ogg)</span>
+                </label>
+                <input type="text" id="music-title" placeholder="Название трека">
+                <textarea id="music-desc" placeholder="Описание трека..." rows="3"></textarea>
+            </div>
+
+            <p style="margin-bottom: 10px; font-weight: bold; color: #6272a4; font-size: 13px;">ХАРАКТЕРИСТИКИ:</p>
+            <div class="category-buttons">
+                <button class="cat-btn" data-cat="Музыка 🎵" onclick="selectCategory(this)">Музыка 🎵</button>
+                <button class="cat-btn" data-cat="Саундтрек 🎧" onclick="selectCategory(this)">Саундтрек 🎧</button>
+                <button class="cat-btn" data-cat="8-bit 👾" onclick="selectCategory(this)">8-bit 👾</button>
+            </div>
+
+            <button class="neon-btn btn-pink w-100" onclick="publishMusic()">Выложить трек</button>
+            <button class="close-modal-x" onclick="closeModal('add-music-modal')">✕</button>
+        </div>
+    </div>
+
+    <!-- === ОКНО 5: АНТИВИРУСНАЯ ПРОВЕРКА === -->
+    <div id="antivirus-modal" class="modal">
+        <div class="modal-content" style="max-width: 420px;">
+            <div class="shield-icon" id="antivirus-shield">🛡️</div>
+            <h3 style="color:#fff;">Проверка на viruses...</h3>
+            <div class="scanner-line"></div>
+            <p id="antivirus-status" class="antivirus-status status-scanning">Анализ безопасности исходного файла...</p>
+            <p id="antivirus-file-info" style="color: #6272a4; font-size: 13px; margin-top: 15px; font-family: monospace;"></p>
+        </div>
+    </div>
+
+    <!-- === ОКНО 6: СТИМ-СТРАНИЦА === -->
+    <div id="steam-modal" class="steam-view-modal">
+        <div class="steam-container">
+            <button class="close-steam" onclick="closeSteamPage()">← Назад в главное меню CatGames</button>
+            <div class="steam-layout">
+                
+                <div class="steam-sidebar">
+                    <h1 id="steam-title">Название</h1>
+                    <p class="steam-author">Автор: <span id="steam-author-name">Ник</span></p>
+                    <div>
+                        <div id="steam-tag" class="tag-badge">Категория</div>
+                        <div id="steam-year-badge" class="tag-badge" style="background:rgba(255,153,0,0.15); color:#ff9900;">2026</div>
+                        <div id="steam-age-badge" class="tag-badge" style="background:rgba(255,85,85,0.15); color:#ff5555;">0+</div>
+                        <!-- МЕТКА СТОИМОСТИ НА СТРАНИЦЕ ИГРЫ -->
+                        <div id="steam-price-badge" class="tag-badge" style="background:rgba(255,184,108,0.15); color:#ffb86c;">🎟️ Бесплатно</div>
+                    </div>
+                    <p id="steam-desc" class="steam-description">Описание...</p>
+
+                    <div class="steam-requirements-box" id="steam-req-container">
+                        <h4>Системные требования</h4>
+                        <div class="req-item">🌐 <strong>ОС:</strong> <span id="req-os">-</span></div>
+                        <div class="req-item">💾 <strong>Процессор:</strong> <span id="req-cpu">-</span></div>
+                        <div class="req-item">⚡ <strong>ОЗУ (RAM):</strong> <span id="req-ram">-</span></div>
+                        <div class="req-item">🎮 <strong>Видеокарта:</strong> <span id="req-gpu">-</span></div>
+                        <div class="req-item">📦 <strong>Место на диске:</strong> <span id="req-disk">-</span></div>
+                    </div>
+                </div>
+
+                <div class="steam-main">
+                    <div class="game-viewport">
+                        <div id="steam-trailer-container" class="steam-trailer-box" style="display:none;"></div>
+                        <div id="steam-screenshots-container" class="steam-media-gallery" style="display:none;"></div>
+
+                        <div style="font-weight: bold; color: #fff;">Проект готов к загрузке</div>
+                        
+                        <div style="display:flex; gap:15px;">
+                            <!-- КНОПКА ЗАГРУЗКИ ИЛИ ПОКУПКИ -->
+                            <button id="steam-download-btn" class="neon-btn btn-cyan" style="font-size: 16px; padding: 15px 35px;" onclick="downloadActiveGame()">📥 СКАЧАТЬ</button>
+                            <button class="neon-btn btn-red" style="font-size: 14px; padding: 15px 25px;" onclick="reportActiveGame()">⚠️ ПОЖАЛОВАТЬСЯ (<span id="steam-reports-count">0</span>/50)</button>
+                        </div>
+                        
+                        <div class="steam-stats-panel">
+                            <button class="neon-btn btn-green" style="padding: 6px 14px; font-size: 12px;" onclick="voteActiveGame('likes')">👍 <span id="steam-likes-count">0</span></button>
+                            <button class="neon-btn btn-red" style="padding: 6px 14px; font-size: 12px;" onclick="voteActiveGame('dislikes')">👎 <span id="steam-dislikes-count">0</span></button>
+                            <div style="color: #66c0f4; font-size: 12px; font-weight: bold; display: flex; align-items: center; margin-left: 10px;">
+                                Скачиваний: <span id="steam-downloads-count" style="margin-left: 5px; color:#fff;">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="steam-comments">
+                <h3>Отзывы пользователей</h3>
+                <div class="comment-form">
+                    <input type="text" id="comment-text" placeholder="Оставьте свой комментарий (только для владельцев аккаунта)...">
+                    <button class="neon-btn btn-green" onclick="addComment()">Отправить</button>
+                </div>
+                <div id="comments-list" class="comments-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === ЛОГИКА === -->
+    <script>
+        const firebaseConfig = { apiKey: "ТВОЙ_КЛЮЧ", authDomain: "..", databaseURL: "..", projectId: ".." };
+
+        let currentUser = null;
+        let selectedCategoryName = "";
+        let currentSelectedFile = null;
+        let currentSelectedMusicFile = null;
+        let activeSteamGame = null;
+        
+        let loadedScreenshots = [];
+        let loadedTrailer = null;
+
+        let localGames = [];
+        let localComments = {};
+
+        // Стартовый баланс билетов
+        let userTicketsBalance = 100;
+        // Купленные игры, чтобы не платить дважды
+        let purchasedGameIds = [];
+
+        // Таймеры и переменные для пасхалок
+        let bubbleInterval = null;
+        let monstersCaught = 0;
+
+        window.onload = function() {
+            const isBanned = localStorage.getItem('catgames_ban');
+            if (isBanned === 'perm') {
+                document.body.innerHTML = `<div class="ban-screen"><h1>🔒 БАН НАВСЕГДА 🔒</h1><p style="font-size:20px; color:#bd93f9; margin-top:15px;">не будь дауном)</p></div>`;
+                return;
+            }
+            if (isBanned === 'month') {
+                document.body.innerHTML = `<div class="ban-screen"><h1>🔒 ОБНАРУЖЕН БАН 🔒</h1><p>Система зафиксировала блокировку за .exe file. Включаем экстренную амнистию разработчика...</p></div>`;
+                setTimeout(() => {
+                    localStorage.removeItem('catgames_ban');
+                    localStorage.removeItem('ban_history');
+                    window.location.reload();
+                }, 1200);
+                return;
+            }
+
+            const filterYearSelect = document.getElementById('filter-year');
+            const gameYearSelect = document.getElementById('game-year');
+            for(let y = 2026; y >= 2005; y--) {
+                filterYearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+                gameYearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+            }
+
+            // Настройка фонарика для 3-й пасхалки + Движение неонового свечения за мышкой
+            window.addEventListener('mousemove', (e) => {
+                const overlay = document.getElementById('horror-overlay');
+                if (overlay.style.display === 'block') {
+                    const flashlight = document.getElementById('horror-flashlight');
+                    flashlight.style.background = `radial-gradient(circle 120px at ${e.clientX}px ${e.clientY}px, transparent 100%, rgba(0,0,0,0.98) 100%)`;
+                }
+
+                // Логика движения неонового света у мышки
+                const neonGlow = document.getElementById('mouse-neon-glow');
+                if (neonGlow) {
+                    neonGlow.style.left = e.clientX + 'px';
+                    neonGlow.style.top = e.clientY + 'px';
+                }
+            });
+
+            updateTicketsDisplay();
+            renderCatalog();
+        };
+
+        // Обновление баланса на экране
+        function updateTicketsDisplay() {
+            document.getElementById('user-tickets').innerText = userTicketsBalance;
+        }
+
+        // Логика раскрытия ответов в техподдержке
+        function toggleSupportAnswer(id) {
+            const el = document.getElementById(id);
+            if(el.style.display === 'block') {
+                el.style.display = 'none';
+            } else {
+                el.style.display = 'block';
+            }
+        }
+
+        /* ========================================================
+           💥 СИСТЕМА ПАСХАЛОК (EASTER EGGS SYSTEM)
+           ======================================================== */
+        function checkEasterEggs(input) {
+            const val = input.value.trim().toLowerCase();
+
+            // 1) РАЗВАЛИСЬ! - Элементы интерфейса падают вниз под силой тяжести
+            if (val === 'развались!') {
+                input.value = "";
+                const targets = [
+                    document.getElementById('main-header'),
+                    document.getElementById('sidebar-block'),
+                    ...document.querySelectorAll('.game-ui-card'),
+                    ...document.querySelectorAll('.neon-btn')
+                ];
+                
+                targets.forEach(el => {
+                    if(!el) return;
+                    el.style.transition = 'transform 1s cubic-bezier(0.6, -0.28, 0.735, 0.045), opacity 1s';
+                    el.style.transform = `translate(${(Math.random() - 0.5) * 200}px, 1000px) rotate(${(Math.random() - 0.5) * 90}deg)`;
+                    el.style.opacity = '0.3';
+                });
+                
+                setTimeout(() => {
+                    alert("Упс... Кажется, сайт сломался! Перезагрузи страницу.");
+                }, 1100);
+            }
+
+            // 2) Бульбульбуль - Летящие водяные пузыри, которые можно кликать и лопать
+            if (val === 'бульбульбуль') {
+                input.value = "";
+                if (bubbleInterval) return; // Убедимся, что цикл не запустился дважды
+                
+                alert("🫧 Включен режим релакса! Лопай пузыри.");
+                bubbleInterval = setInterval(() => {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble-easter';
+                    
+                    const size = Math.random() * 40 + 20;
+                    bubble.style.width = size + 'px';
+                    bubble.style.height = size + 'px';
+                    bubble.style.left = Math.random() * 95 + 'vw';
+                    
+                    // Эффект лопания при нажатии
+                    bubble.onclick = function() {
+                        bubble.style.transform = 'scale(1.4)';
+                        bubble.style.opacity = '0';
+                        setTimeout(() => bubble.remove(), 100);
+                    };
+                    
+                    document.body.appendChild(bubble);
+                    // Автоматическое удаление улетевших пузырей
+                    setTimeout(() => bubble.remove(), 5000);
+                }, 300);
+            }
+
+            // 3) Темнота... - Интерактивный мини-хоррор квест прямо на странице
+            if (val === 'темнота...') {
+                input.value = "";
+                monstersCaught = 0;
+                document.getElementById('monsters-left').innerText = "5";
+                document.getElementById('horror-overlay').style.display = 'block';
+                
+                // Спавним 5 монстров
+                for (let i = 0; i < 5; i++) {
+                    spawnHorrorMonster();
+                }
+            }
+        }
+
+        function spawnHorrorMonster() {
+            const overlay = document.getElementById('horror-overlay');
+            const monster = document.createElement('div');
+            monster.className = 'horror-monster';
+            
+            const types = ['👾', '🧟', '👁️', '💀', '🤡', '👻'];
+            monster.innerText = types[Math.floor(Math.random() * types.length)];
+            
+            monster.style.left = Math.random() * 85 + 5 + 'vw';
+            monster.style.top = Math.random() * 85 + 5 + 'vh';
+            
+            monster.onclick = function() {
+                monster.style.transform = 'scale(0)';
+                setTimeout(() => monster.remove(), 100);
+                monstersCaught++;
+                
+                const left = 5 - monstersCaught;
+                document.getElementById('monsters-left').innerText = left;
+                
+                if (monstersCaught >= 5) {
+                    setTimeout(() => {
+                        document.getElementById('horror-overlay').style.display = 'none';
+                        alert("🎉 Ты одолел тьму и спас CatGames!");
+                    }, 200);
+                }
+            };
+            overlay.appendChild(monster);
+        }
+
+        /* ========================================================
+           СТАНДАРТНЫЙ ФУНКЦИОНАЛ ПЛАТФОРМЫ
+           ======================================================== */
+        function openModal(id) {
+            if ((id === 'add-game-modal' || id === 'add-music-modal') && !currentUser) {
+                alert('Чтобы публиковать контент, сначала обязательно нужно иметь аккаунт!');
+                openModal('auth-modal');
+                return;
+            }
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function handleRegister() {
+            const nick = document.getElementById('auth-username').value.trim();
+            const pass = document.getElementById('auth-password').value;
+            const confirm = document.getElementById('auth-password-confirm').value;
+
+            if (!nick || !pass || !confirm) { alert('Заполните все поля!'); return; }
+            if (pass !== confirm) { alert('Пароли не совпадают!'); return; }
+
+            currentUser = { username: nick, password: pass };
+            closeModal('auth-modal');
+            document.getElementById('account-btn').innerText = "Аккаунт";
+            openModal('welcome-modal');
+        }
+
+        function openAccount() {
+            if (!currentUser) { openModal('auth-modal'); } 
+            else {
+                document.getElementById('profile-name').innerText = currentUser.username;
+                document.getElementById('profile-pass').innerText = currentUser.password;
+                openModal('account-modal');
+            }
+        }
+
+        function updateFileName(input) {
+            if (input.files.length > 0) {
+                currentSelectedFile = input.files[0];
+                document.getElementById('file-label-text').innerText = "Файл: " + currentSelectedFile.name;
+            }
+        }
+
+        function updateMusicFileName(input) {
+            if (input.files.length > 0) {
+                currentSelectedMusicFile = input.files[0];
+                document.getElementById('music-file-label-text').innerText = "Файл: " + currentSelectedMusicFile.name;
+            }
+        }
+
+        function updateScreenshotsLabel(input) {
+            if (input.files.length > 0) {
+                if (input.files.length < 2 || input.files.length > 8) {
+                    alert("Вы можете выбрать от 2 до 8 скриншотов!");
+                    input.value = "";
+                    return;
+                }
+                loadedScreenshots = Array.from(input.files);
+                document.getElementById('screenshots-label-text').innerText = `Выбрано картинок: ${loadedScreenshots.length}`;
+            }
+        }
+
+        function updateTrailerLabel(input) {
+            if (input.files.length > 0) {
+                loadedTrailer = input.files[0];
+                document.getElementById('trailer-label-text').innerText = "Трейлер: " + loadedTrailer.name;
+            }
+        }
+
+        function selectCategory(btn) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedCategoryName = btn.getAttribute('data-cat');
+        }
+
+        function trackWarning() {
+            let warns = parseInt(localStorage.getItem('catgames_format_warns') || '0');
+            warns++;
+            if (warns >= 5) {
+                localStorage.setItem('catgames_ban', 'perm');
+                window.location.reload();
+            } else {
+                localStorage.setItem('catgames_format_warns', warns);
+                alert(`Предупреждение! Вы перепутали форму игры и музыки! Использовано предупреждений: ${warns} из 5. На 5-й раз — бан навсегда!`);
+            }
+        }
+
+        function publishGame() {
+            const title = document.getElementById('game-title').value.trim();
+            const desc = document.getElementById('game-desc').value.trim();
+            const year = document.getElementById('game-year').value;
+            const age = document.getElementById('game-age').value;
+            // Считываем стоимость билетов
+            const price = parseInt(document.getElementById('game-price').value) || 0;
+
+            const reqOs = document.getElementById('game-req-os').value.trim() || 'Windows 10';
+            const reqCpu = document.getElementById('game-req-cpu').value.trim() || 'Intel Core i3';
+            const reqRam = document.getElementById('game-req-ram').value.trim() || '4 GB';
+            const reqGpu = document.getElementById('game-req-gpu').value.trim() || 'NVIDIA GTX 460';
+
+            if (!currentSelectedFile) { alert('Выберите файл!'); return; }
+            if (!title || !desc || !selectedCategoryName) { alert('Заполните все текстовые поля!'); return; }
+
+            const name = currentSelectedFile.name.toLowerCase();
+            if (name.endsWith('.mp3') || name.endsWith('.wav') || name.endsWith('.ogg') || name.endsWith('.flac')) {
+                trackWarning();
+                return;
+            }
+
+            closeModal('add-game-modal');
+            openModal('antivirus-modal');
+
+            const status = document.getElementById('antivirus-status');
+            const info = document.getElementById('antivirus-file-info');
+            const shield = document.getElementById('antivirus-shield');
+
+            info.innerText = "Файл: " + currentSelectedFile.name;
+            const savedFileInstance = currentSelectedFile;
+            const savedScreenshots = [...loadedScreenshots];
+            const savedTrailer = loadedTrailer;
+
+            setTimeout(() => {
+                const hasVirus = name.endsWith('.exe') || name.endsWith('.bat') || name.includes('virus') || name.includes('malware');
+                const hasNsfw = name.includes('nsfw') || name.includes('18+') || name.includes('porn') || name.includes('xxx') || name.includes('hentai') || name.includes('naked') || name.includes('sex');
+
+                if (hasVirus || hasNsfw) {
+                    status.innerText = hasNsfw ? `Обнаружен запрещенный контент 18+ в (${savedFileInstance.name})!` : `Файл (${savedFileInstance.name}) опасный обнаружен!`;
+                    status.className = "antivirus-status status-danger";
+                    shield.innerText = "⚠️";
+
+                    setTimeout(() => {
+                        localStorage.setItem('catgames_ban', 'perm');
+                        window.location.reload();
+                    }, 3000);
+                } else {
+                    status.innerText = `Файл (${savedFileInstance.name}) проверен! Безопасно.`;
+                    status.className = "antivirus-status status-safe";
+                    shield.innerText = "✅";
+
+                    setTimeout(() => {
+                        const sizeInMB = savedFileInstance.size / (1024 * 1024);
+                        const sizeText = sizeInMB >= 1024 ? (sizeInMB / 1024).toFixed(1) + ' GB' : sizeInMB.toFixed(1) + ' MB';
+
+                        const newGame = { 
+                            id: Date.now(), 
+                            title: title, 
+                            desc: desc, 
+                            cat: selectedCategoryName, 
+                            author: currentUser ? currentUser.username : "Аноним",
+                            fileData: savedFileInstance,
+                            sizeMB: sizeInMB,
+                            sizeText: sizeText,
+                            year: parseInt(year),
+                            age: age,
+                            price: price, // Сохраняем цену билетов
+                            screenshots: savedScreenshots,
+                            trailer: savedTrailer,
+                            requirements: { os: reqOs, cpu: reqCpu, ram: reqRam, gpu: reqGpu },
+                            likes: 0,
+                            dislikes: 0,
+                            downloads: 0,
+                            reports: 0,
+                            userVotes: {},
+                            userReports: {}
+                        };
+                        localGames.unshift(newGame);
+                        localComments[newGame.id] = [];
+                        closeModal('antivirus-modal');
+                        renderCatalog();
+                        clearForm();
+                    }, 2000);
+                }
+            }, 2500);
+        }
+
+        function publishMusic() {
+            const title = document.getElementById('music-title').value.trim();
+            const desc = document.getElementById('music-desc').value.trim();
+
+            if (!currentSelectedMusicFile) { alert('Выберите файл!'); return; }
+            if (!title || !desc || !selectedCategoryName) { alert('Заполните все текстовые поля!'); return; }
+
+            const name = currentSelectedMusicFile.name.toLowerCase();
+            if (name.endsWith('.zip') || name.endsWith('.rar') || name.endsWith('.html')) {
+                trackWarning();
+                return;
+            }
+
+            closeModal('add-music-modal');
+            openModal('antivirus-modal');
+
+            const status = document.getElementById('antivirus-status');
+            const info = document.getElementById('antivirus-file-info');
+            const shield = document.getElementById('antivirus-shield');
+
+            info.innerText = "Файл: " + currentSelectedMusicFile.name;
+            const savedFileInstance = currentSelectedMusicFile;
+
+            setTimeout(() => {
+                const hasNsfw = name.includes('nsfw') || name.includes('18+') || name.includes('porn') || name.includes('xxx') || name.includes('hentai');
+
+                if (hasNsfw) {
+                    status.innerText = `Обнаружен запрещенный контент 18+ в аудиофайле!`;
+                    status.className = "antivirus-status status-danger";
+                    shield.innerText = "⚠️";
+                    setTimeout(() => { localStorage.setItem('catgames_ban', 'perm'); window.location.reload(); }, 3000);
+                } else {
+                    status.innerText = `Аудиофайл проверен. Безопасно.`;
+                    status.className = "antivirus-status status-safe";
+                    shield.innerText = "✅";
+
+                    setTimeout(() => {
+                        const sizeInMB = savedFileInstance.size / (1024 * 1024);
+                        const sizeText = sizeInMB.toFixed(1) + ' MB';
+
+                        const newMusic = { 
+                            id: Date.now(), 
+                            title: "🎵 " + title, 
+                            desc: desc, 
+                            cat: selectedCategoryName, 
+                            author: currentUser ? currentUser.username : "Аноним",
+                            fileData: savedFileInstance,
+                            sizeMB: sizeInMB,
+                            sizeText: sizeText,
+                            year: 2026,
+                            age: "0+",
+                            price: 0, // Музыка всегда бесплатная
+                            screenshots: [],
+                            trailer: null,
+                            requirements: null,
+                            likes: 0,
+                            dislikes: 0,
+                            downloads: 0,
+                            reports: 0,
+                            userVotes: {},
+                            userReports: {}
+                        };
+                        localGames.unshift(newMusic);
+                        localComments[newMusic.id] = [];
+                        closeModal('antivirus-modal');
+                        renderCatalog();
+                        clearMusicForm();
+                    }, 2000);
+                }
+            }, 2500);
+        }
+
+        function downloadActiveGame() {
+            if (!activeSteamGame || !activeSteamGame.fileData) return;
+
+            // Логика покупки за билеты
+            if (activeSteamGame.price > 0 && !purchasedGameIds.includes(activeSteamGame.id)) {
+                if (userTicketsBalance < activeSteamGame.price) {
+                    alert(`Недостаточно билетов! Эта игра стоит 🎟️ ${activeSteamGame.price}, а у тебя только 🎟️ ${userTicketsBalance}.`);
+                    return;
+                }
+                // Списываем валюту у покупателя
+                userTicketsBalance -= activeSteamGame.price;
+                purchasedGameIds.push(activeSteamGame.id);
+                
+                // НАЧИСЛЕНИЕ СОЗДАТЕЛЮ: Если создатель онлайн — добавляем ему билеты
+                if (currentUser && activeSteamGame.author === currentUser.username) {
+                    userTicketsBalance += activeSteamGame.price;
+                }
+                
+                updateTicketsDisplay();
+                alert(`🎉 Успешно куплено за 🎟️ ${activeSteamGame.price}! Автору начислены билеты! Начало загрузки...`);
+                // Меняем кнопку на СКАЧАТЬ
+                document.getElementById('steam-download-btn').innerText = "📥 СКАЧАТЬ";
+                return;
+            }
+
+            activeSteamGame.downloads++;
+            document.getElementById('steam-downloads-count').innerText = activeSteamGame.downloads;
+            renderCatalog();
+            
+            const file = activeSteamGame.fileData;
+            const url = URL.createObjectURL(file);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function reportActiveGame() {
+            if (!activeSteamGame) return;
+            const userId = currentUser ? currentUser.username : "guest_session";
+            if (!activeSteamGame.userReports) activeSteamGame.userReports = {};
+
+            if (activeSteamGame.userReports[userId]) {
+                activeSteamGame.reports--;
+                delete activeSteamGame.userReports[userId];
+            } else {
+                activeSteamGame.reports++;
+                activeSteamGame.userReports[userId] = true;
+            }
+
+            document.getElementById('steam-reports-count').innerText = activeSteamGame.reports;
+            renderCatalog();
+            
+            if (activeSteamGame.reports > 50) {
+                alert(`Этот проект получил более 50 жалоб и автоматически удаляется из CatGames за нарушение правил безопасности.`);
+                localGames = localGames.filter(g => g.id !== activeSteamGame.id);
+                closeSteamPage();
+                renderCatalog();
+            }
+        }
+
+        function voteActiveGame(type) {
+            if (!activeSteamGame) return;
+            const userId = currentUser ? currentUser.username : "guest_session";
+            if (!activeSteamGame.userVotes) activeSteamGame.userVotes = {};
+            const previousVote = activeSteamGame.userVotes[userId];
+            
+            if (type === 'likes') {
+                if (previousVote === 'likes') { activeSteamGame.likes--; delete activeSteamGame.userVotes[userId]; }
+                else if (previousVote === 'dislikes') { activeSteamGame.dislikes--; activeSteamGame.likes++; activeSteamGame.userVotes[userId] = 'likes'; }
+                else { activeSteamGame.likes++; activeSteamGame.userVotes[userId] = 'likes'; }
+            } else {
+                if (previousVote === 'dislikes') { activeSteamGame.dislikes--; delete activeSteamGame.userVotes[userId]; }
+                else if (previousVote === 'likes') { activeSteamGame.likes--; activeSteamGame.dislikes++; activeSteamGame.userVotes[userId] = 'dislikes'; }
+                else { activeSteamGame.dislikes++; activeSteamGame.userVotes[userId] = 'dislikes'; }
+            }
+            document.getElementById('steam-likes-count').innerText = activeSteamGame.likes;
+            document.getElementById('steam-dislikes-count').innerText = activeSteamGame.dislikes;
+            renderCatalog();
+        }
+
+        // Чистка формы добавления игры
+        function clearForm() {
+            document.getElementById('game-title').value = "";
+            document.getElementById('game-desc').value = "";
+            document.getElementById('game-file').value = "";
+            document.getElementById('game-price').value = "0";
+            document.getElementById('game-screenshots').value = "";
+            document.getElementById('game-trailer').value = "";
+            document.getElementById('game-req-os').value = "";
+            document.getElementById('game-req-cpu').value = "";
+            document.getElementById('game-req-ram').value = "";
+            document.getElementById('game-req-gpu').value = "";
+            document.getElementById('file-label-text').innerText = "Выбрать файл игры (.zip / .html)";
+            document.getElementById('screenshots-label-text').innerText = "Добавить скриншоты (от 2 до 8 штук)";
+            document.getElementById('trailer-label-text').innerText = "Добавить трейлер игры (опционально)";
+            currentSelectedFile = null;
+            loadedScreenshots = [];
+            loadedTrailer = null;
+        }
+
+        // Чистка формы добавления музыки
+        function clearMusicForm() {
+            document.getElementById('music-title').value = "";
+            document.getElementById('music-desc').value = "";
+            document.getElementById('music-file').value = "";
+            document.getElementById('music-file-label-text').innerText = "Выбрать аудиофайл (.mp3 / .wav / .ogg)";
+            currentSelectedMusicFile = null;
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('main-games-grid');
+            grid.innerHTML = "";
+
+            const searchText = document.getElementById('catalog-search').value.toLowerCase().trim();
+            const filterYear = document.getElementById('filter-year').value;
+            const filterWeakPC = document.getElementById('filter-weak-pc').checked;
+            const filterNew = document.getElementById('filter-new').checked;
+            const filterAnime = document.getElementById('filter-anime').checked;
+
+            localGames.forEach(game => {
+                if (searchText !== "") {
+                    const matchesTitle = game.title.toLowerCase().includes(searchText);
+                    const matchesDesc = game.desc.toLowerCase().includes(searchText);
+                    if (!matchesTitle && !matchesDesc) return;
+                }
+
+                if (filterYear !== "all" && game.year !== parseInt(filterYear)) return;
+                if (filterWeakPC && game.sizeMB >= 50) return;
+                if (filterNew && game.year !== 2026) return;
+                if (filterAnime && !game.cat.toLowerCase().includes('anime')) return;
+
+                // Отображение цены на карточке
+                const priceLabel = (game.price && game.price > 0) ? `🎟️ ${game.price}` : "БЕСПЛАТНО";
+
+                const card = document.createElement('div');
+                card.className = "game-ui-card";
+                card.innerHTML = `
+                    <h3>${game.title}</h3>
+                    <p style="color:#8892b0; font-size:14px;">${game.desc}</p>
+                    <div class="game-card-meta">
+                        <span class="meta-badge">${game.year} г.</span>
+                        <span class="meta-badge">${game.age}</span>
+                        <span class="meta-badge">${game.sizeText}</span>
+                        <span class="meta-badge" style="color: #ffb86c; border-color: rgba(255,184,108,0.3);">${priceLabel}</span>
+                    </div>
+                    <div class="game-card-stats">
+                        <span>👍 ${game.likes}</span>
+                        <span>👎 ${game.dislikes}</span>
+                        <span>📥 ${game.downloads}</span>
+                    </div>
+                `;
+                card.onclick = () => openSteam(game);
+                grid.appendChild(card);
+            });
+        }
+
+        function openSteam(game) {
+            activeSteamGame = game;
+            document.getElementById('steam-title').innerText = game.title;
+            document.getElementById('steam-author-name').innerText = game.author;
+            document.getElementById('steam-desc').innerText = game.desc;
+            document.getElementById('steam-tag').innerText = game.cat;
+            document.getElementById('steam-year-badge').innerText = game.year + " год";
+            document.getElementById('steam-age-badge').innerText = game.age;
+            
+            // Настройка текста цены на Стим-странице
+            const priceBadge = document.getElementById('steam-price-badge');
+            if (game.price && game.price > 0) {
+                priceBadge.innerText = `🎟️ Стоимость: ${game.price}`;
+                priceBadge.style.color = "#ffb86c";
+            } else {
+                priceBadge.innerText = "🎟️ Бесплатно";
+                priceBadge.style.color = "#66c0f4";
+            }
+
+            // Настройка текста на кнопке СКАЧАТЬ/КУПИТЬ
+            const dlBtn = document.getElementById('steam-download-btn');
+            if (game.price > 0 && !purchasedGameIds.includes(game.id)) {
+                dlBtn.innerText = `🛒 КУПИТЬ ЗА 🎟️ ${game.price}`;
+            } else {
+                dlBtn.innerText = "📥 СКАЧАТЬ";
+            }
+            
+            document.getElementById('steam-likes-count').innerText = game.likes;
+            document.getElementById('steam-dislikes-count').innerText = game.dislikes;
+            document.getElementById('steam-downloads-count').innerText = game.downloads;
+            document.getElementById('steam-reports-count').innerText = game.reports;
+
+            const reqContainer = document.getElementById('steam-req-container');
+            if (game.requirements) {
+                reqContainer.style.display = 'block';
+                document.getElementById('req-os').innerText = game.requirements.os;
+                document.getElementById('req-cpu').innerText = game.requirements.cpu;
+                document.getElementById('req-ram').innerText = game.requirements.ram;
+                document.getElementById('req-gpu').innerText = game.requirements.gpu;
+                document.getElementById('req-disk').innerText = game.sizeText;
+            } else {
+                reqContainer.style.display = 'none';
+            }
+
+            const trailerContainer = document.getElementById('steam-trailer-container');
+            if (game.trailer) {
+                const trailerURL = URL.createObjectURL(game.trailer);
+                trailerContainer.innerHTML = `<video src="${trailerURL}" controls style="width:100%; height:100%; object-fit:contain;"></video>`;
+                trailerContainer.style.display = 'block';
+            } else {
+                trailerContainer.style.display = 'none';
+            }
+
+            const screenshotsContainer = document.getElementById('steam-screenshots-container');
+            if (game.screenshots && game.screenshots.length > 0) {
+                screenshotsContainer.innerHTML = "";
+                game.screenshots.forEach(file => {
+                    const imgURL = URL.createObjectURL(file);
+                    screenshotsContainer.innerHTML += `<img src="${imgURL}" alt="Screenshot">`;
+                });
+                screenshotsContainer.style.display = 'grid';
+            } else {
+                screenshotsContainer.style.display = 'none';
+            }
+            
+            renderComments();
+            document.getElementById('steam-modal').style.display = 'block';
+        }
+
+        function closeSteamPage() {
+            document.getElementById('steam-modal').style.display = 'none';
+        }
+
+        function renderComments() {
+            const list = document.getElementById('comments-list');
+            list.innerHTML = "";
+            const comments = localComments[activeSteamGame.id] || [];
+            comments.forEach(c => {
+                let roleTag = (c.author === activeSteamGame.author) ? 
+                    `<span class="role-badge role-developer">Разработчик</span>` : 
+                    `<span class="role-badge role-player">Игрок</span>`;
+
+                list.innerHTML += `
+                    <div class="comment-item">
+                        <div class="comment-header">
+                            <div class="author">${c.author}</div>
+                            ${roleTag}
+                        </div>
+                        <div>${c.text}</div>
+                    </div>`;
+            });
+        }
+
+        function appendComment(author, text) {
+             localComments[activeSteamGame.id].push({ author, text });
+             renderComments();
+        }
+
+        function addComment() {
+            if (!currentUser) { alert('Оставлять комментарии можно только с аккаунтом!'); openModal('auth-modal'); return; }
+            const input = document.getElementById('comment-text');
+            if (!input.value.trim()) return;
+            appendComment(currentUser.username, input.value.trim());
+            input.value = "";
+        }
+    </script>
+</body>
+</html>
